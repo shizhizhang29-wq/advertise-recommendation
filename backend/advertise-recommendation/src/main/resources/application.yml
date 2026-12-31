@@ -1,0 +1,14 @@
+server:
+  address: 127.0.0.1
+  port: ${SITE_PORT}
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${PGPORT:5432}/atlas_${SITE}
+    username: atlas_${SITE}
+    password: ${DB_PASS}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  web:
+    resources:
+      static-locations: file:./frontend/dist/${SITE}/

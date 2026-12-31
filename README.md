@@ -15,12 +15,12 @@
 
 ## 项目结构
 
-线上演示已运行。仓库按模块分批公开，当前版本包含数据库层，尚不能从本仓库独立启动整套网站。
+线上演示已运行。仓库按模块分批公开，当前版本包含数据库层与后端服务，尚不能从本仓库独立启动整套网站。
 
 | 模块 | 职责 | 本次发布 |
 | --- | --- | --- |
 | [db/](db/) | PostgreSQL 建库、权限隔离、示例数据、向量检索与对账查询 | 已包含 |
-| backend/advertise-recommendation/ | Java 17、Spring Boot、JWT、推荐与计费服务 | 后续公开 |
+| [backend/advertise-recommendation/](backend/advertise-recommendation/) | Java 17、Spring Boot、JWT、推荐与计费服务 | 已包含 |
 | frontend/ | Vue 3、Vite，分别构建四个站点 | 后续公开 |
 | tests/、deploy/ | 集成测试、Linux 部署与验收 | 后续公开 |
 
@@ -44,6 +44,35 @@
 3. 脚本会创建四个数据库及专用角色，读取 [catalog.json](db/catalog.json) 初始化商品与广告，并生成本地凭据文件 `.local/config.json`。请妥善保管，不要提交。
 4. 在 pgAdmin 连接 atlas_platform，执行 inspect.sql。全新库没有访客历史时，竞价复算结果为空。对账查询正常时返回零行。
 
+## 后端服务
+
+数据库初始化完成后，在仓库根目录执行以下命令。需要 JDK 17 和 Maven 3.9。
+
+```sh
+mvn -f backend/advertise-recommendation/pom.xml clean install
+python run.py
+```
+
+启动器为四个 Java 进程分别注入数据库连接参数与站点身份。9410 为广告平台，9411 为商店，9412 为日报，9413 为社区。当前源码发布可用下面的只读请求检查商店 API，页面构建文件将在前端批次提供。
+
+```sh
+curl -X POST http://127.0.0.1:9411/api/list -H "Content-Type: application/json" -d "{}"
+```
+
+[Java 源码](backend/advertise-recommendation/src/main/java/cn/atlas/)中，Api 负责请求路由和站点间调用，Platform 负责身份验证、会员权限与广告审核，Interests 将文本特征映射到六维向量，Auction 负责余弦筛选、竞价排序与事务计费。详见[算法说明](算法与答辩.md)。
+
+## 体验反馈与处理
+
+**2026-12-31 · 站点辨识与登录**
+
+试用时发现，顶部并排的四个页签容易让人把四个站点当作一个应用中的四个页面，访客切换和会员登录也不易区分。
+
+线上版本现仅在顶部显示本站名称。页脚提供 ATLAS 标识与其余三个产品的链接，点击会在新标签页打开。右上角保留换访客，并新增登录入口，商家进入商店管理，媒体进入对应的广告位提供者登录页。普通访客不需要登录。
+
+验证覆盖四站链接数量、新标签页、原页保留、登录账号预填和 390 像素宽度布局。此处记录线上改动，前端源码将在下一批提交。
+
 ## 发布记录
+
+- 2026-12-31 · 公开 Spring Boot 后端、四站启动脚本和算法说明，记录导航与登录体验反馈。
 
 - 2026-12-30 · 首批公开四站数据模型、初始化脚本、演示数据和只读核验查询。
