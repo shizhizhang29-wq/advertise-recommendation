@@ -15,13 +15,13 @@
 
 ## 项目结构
 
-线上演示已运行。仓库按模块分批公开，当前版本包含数据库层与后端服务，尚不能从本仓库独立启动整套网站。
+仓库已包含数据库、后端和四站前端，可在本地构建运行。
 
 | 模块 | 职责 | 本次发布 |
 | --- | --- | --- |
 | [db/](db/) | PostgreSQL 建库、权限隔离、示例数据、向量检索与对账查询 | 已包含 |
 | [backend/advertise-recommendation/](backend/advertise-recommendation/) | Java 17、Spring Boot、JWT、推荐与计费服务 | 已包含 |
-| frontend/ | Vue 3、Vite，分别构建四个站点 | 后续公开 |
+| [frontend/](frontend/) | Vue 3、Vite，分别构建四个站点 | 已包含 |
 | tests/、deploy/ | 集成测试、Linux 部署与验收 | 后续公开 |
 
 ## 数据库设计
@@ -44,16 +44,22 @@
 3. 脚本会创建四个数据库及专用角色，读取 [catalog.json](db/catalog.json) 初始化商品与广告，并生成本地凭据文件 `.local/config.json`。请妥善保管，不要提交。
 4. 在 pgAdmin 连接 atlas_platform，执行 inspect.sql。全新库没有访客历史时，竞价复算结果为空。对账查询正常时返回零行。
 
-## 后端服务
+## 前端结构与本地启动
 
-数据库初始化完成后，在仓库根目录执行以下命令。需要 JDK 17 和 Maven 3.9。
+[前端源码](frontend/src/)中，`App.vue` 是根组件，`router/index.js` 配置路由，`layouts/` 定义页面布局，`views/` 存放业务页面，`api/request.js` 封装接口请求。静态资源位于 [public/](frontend/public/)，图片来源见 [PHOTOS.md](frontend/PHOTOS.md)。
+
+数据库初始化完成后，在仓库根目录执行以下命令。需要 JDK 17、Maven 3.9 和 Node.js 22（含 npm）。
 
 ```sh
+cd frontend
+npm ci
+npm run build
+cd ..
 mvn -f backend/advertise-recommendation/pom.xml clean install
 python run.py
 ```
 
-启动器为四个 Java 进程分别注入数据库连接参数与站点身份。9410 为广告平台，9411 为商店，9412 为日报，9413 为社区。当前源码发布可用下面的只读请求检查商店 API，页面构建文件将在前端批次提供。
+启动器为四个 Java 进程分别注入数据库连接参数与站点身份。9410 为广告平台，9411 为商店，9412 为日报，9413 为社区。可用下面的只读请求检查商店 API。
 
 ```sh
 curl -X POST http://127.0.0.1:9411/api/list -H "Content-Type: application/json" -d "{}"
@@ -69,9 +75,15 @@ curl -X POST http://127.0.0.1:9411/api/list -H "Content-Type: application/json" 
 
 线上版本现仅在顶部显示本站名称。页脚提供 ATLAS 标识与其余三个产品的链接，点击会在新标签页打开。右上角保留换访客，并新增登录入口，商家进入商店管理，媒体进入对应的广告位提供者登录页。普通访客不需要登录。
 
-验证覆盖四站链接数量、新标签页、原页保留、登录账号预填和 390 像素宽度布局。此处记录线上改动，前端源码将在下一批提交。
+验证覆盖四站链接数量、新标签页、原页保留、登录账号预填和 390 像素宽度布局。
+
+**页脚辨识度**
+
+原来的深色横条过窄，产品链接容易被忽略。加高页脚后，左侧保留 ATLAS 标识，右侧在“其他产品”下纵向列出另外三个站点，方便逐项查看。
 
 ## 发布记录
+
+- 2027-01-02 · 第三批公开四站 Vue 前端、静态素材与构建配置，补充本地启动步骤。
 
 - 2026-12-31 · 公开 Spring Boot 后端、四站启动脚本和算法说明，记录导航与登录体验反馈。
 
